@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Naambeoordelaar — Cadeau van Betekenis</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;1,300;1,400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --accent: #1a1a18;
+    --accent-dark: #3a3a38;
+    --bg: #F0EDE8;
+    --surface: #FAFAF8;
+    --border: rgba(0,0,0,0.10);
+    --border-strong: rgba(0,0,0,0.18);
+    --text: #1a1a18;
+    --text-muted: #6b6b66;
+    --text-faint: #9e9e98;
+    
+    
+    
+    
+    
+    
+    
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  body {
+    font-family: 'Roboto', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 2rem 1rem 4rem;
+    color: var(--text);
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+    max-width: 480px;
+  }
+
+
+  header h1 {
+    font-size: 1.15rem;
+    font-weight: normal;
+    color: var(--text-muted);
+    letter-spacing: 0.01em;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 0.5px solid var(--border-strong);
+    border-radius: var(--radius);
+    width: 100%;
+    max-width: 480px;
+    overflow: hidden;
+  }
+
+  .progress-track {
+    height: 3px;
+    background: var(--border);
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.4s ease;
+  }
+
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 18px;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .card-top-counter { font-size: 12px; color: var(--text-faint); font-family: 'Roboto', sans-serif; }
+  .card-top-label { font-size: 12px; color: var(--text-muted); font-family: 'Roboto', sans-serif; letter-spacing: 0.05em; text-transform: uppercase; }
+
+  .name-hero {
+    padding: 2.5rem 2rem 1.5rem;
+    text-align: center;
+    border-bottom: 0.5px solid var(--border);
+    min-height: 160px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  .name-hero .name-main {
+    font-size: 2.8rem;
+    font-weight: normal;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    font-family: 'Roboto', sans-serif;
+    line-height: 1.1;
+  }
+  .name-hero .name-desc {
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    font-family: 'Roboto', sans-serif;
+    font-style: italic;
+    max-width: 320px;
+    line-height: 1.5;
+  }
+
+  .vote-section {
+    padding: 18px 18px 14px;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .vote-question {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-faint);
+    font-family: 'Roboto', sans-serif;
+    margin-bottom: 10px;
+  }
+  .vote-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+  .vote-btn {
+    border: 1px solid var(--border-strong);
+    border-radius: 16px;
+    background: var(--surface);
+    padding: 12px 8px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+    font-family: 'Roboto', sans-serif;
+  }
+  .vote-btn:hover { background: var(--bg); transform: translateY(-1px); }
+  .vote-btn:active { transform: scale(0.97); }
+  .vote-btn .icon { display: flex; align-items: center; justify-content: center; height: 36px; }
+  .vote-btn .icon svg { width: 28px; height: 28px; stroke: #aaa; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: stroke 0.15s; }
+  .vote-btn .label { font-size: 14px; font-weight: 400; color: var(--text-muted); letter-spacing: 0; text-transform: none; }
+  .vote-btn.sel-yes .icon svg, .vote-btn.sel-no .icon svg, .vote-btn.sel-abstain .icon svg { stroke: var(--text); }
+
+  .vote-btn.sel-yes { background: var(--sel-bg); border-color: var(--sel-border); border-width: 1.5px; }
+  .vote-btn.sel-yes .label { color: var(--text); font-weight: 700; }
+  .vote-btn.sel-no { background: var(--sel-bg); border-color: var(--sel-border); border-width: 1.5px; }
+  .vote-btn.sel-no .label { color: var(--text); font-weight: 700; }
+  .vote-btn.sel-abstain { background: var(--sel-bg); border-color: var(--sel-border); border-width: 1.5px; }
+  .vote-btn.sel-abstain .label { color: var(--text); font-weight: 700; }
+
+  .nav-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 18px;
+    gap: 8px;
+  }
+  .nav-btn {
+    border: 0.5px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    padding: 9px 18px;
+    font-size: 13px;
+    font-family: 'Roboto', sans-serif;
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.12s;
+  }
+  .nav-btn:hover { background: var(--bg); }
+  .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .nav-btn.primary {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+    font-weight: bold;
+  }
+  .nav-btn.primary:hover { background: var(--accent-dark); }
+
+  /* Results */
+  #resultsView { display: none; }
+  #resultsView.active { display: block; }
+  #mainCard.hidden { display: none; }
+
+  .result-item:last-child { border-bottom: none; margin-bottom: 0; }
+  .result-name { font-size: 1.1rem; }
+
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #1a1a18;
+    color: #F0EDE8;
+    font-size: 13px;
+    font-family: 'Roboto', sans-serif;
+    padding: 9px 18px;
+    border-radius: var(--radius-sm);
+    transition: transform 0.25s ease;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 100;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Saving indicator */
+  .saving {
+    font-size: 11px;
+    color: var(--text-faint);
+    font-family: 'Roboto', sans-serif;
+    text-align: center;
+    padding: 6px 0 0;
+  }
+
+  @media (max-width: 520px) {
+    .name-hero .name-main { font-size: 2rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>  <h1>Cadeau van Betekenis &mdash; Naambeoordelaar</h1>
+</header>
+
+<div class="card" id="mainCard">
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="card-top">
+    <span class="card-top-counter" id="counterText">1 van 25</span>
+    <span class="card-top-label">Beoordeling</span>
+  </div>
+
+  <div class="name-hero">
+    <div class="name-main" id="nameMain"></div>
+    <div class="name-desc" id="nameDesc"></div>
+  </div>
+
+  <div class="vote-section">
+    <div class="vote-question">Wat is uw oordeel?</div>
+    <div class="vote-buttons">
+      <button class="vote-btn" id="btnYes" onclick="selectVote('yes')">
+        <span class="icon"><svg viewBox="0 0 24 24"><path d="M7 22V11L14 2l1.25 1.25c.333.333.5.736.5 1.208V6l-2 5h6.5c.467 0 .867.167 1.2.5.333.333.5.733.5 1.2v1.5c0 .117-.017.242-.05.375l-2 6.5c-.15.45-.417.792-.8 1.025C18.717 22.033 18.317 22.1 18 22H7zm-2 0H2V11h3v11z"/></svg></span>
+        <span class="label">Geschikt</span>
+      </button>
+      <button class="vote-btn" id="btnNo" onclick="selectVote('no')">
+        <span class="icon"><svg viewBox="0 0 24 24"><path d="M17 2v11l-7 9-1.25-1.25A1.75 1.75 0 0 1 8.25 19v-1.542l2-5H3.75a1.75 1.75 0 0 1-1.7-2.2l2-6.5C4.2 3.292 4.467 2.958 4.85 2.725 5.233 2.492 5.633 2.4 6 2.4h11zm2 0h3v11h-3V2z"/></svg></span>
+        <span class="label">Ongeschikt</span>
+      </button>
+      <button class="vote-btn" id="btnAbstain" onclick="selectVote('abstain')">
+        <span class="icon"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
+        <span class="label">Geen mening</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="nav-row">
+    <button class="nav-btn" id="prevBtn" onclick="go(-1)" disabled>← Vorige</button>
+    <button class="nav-btn primary" id="nextBtn" onclick="go(1)">Volgende →</button>
+  </div>
+  <div class="saving" id="savingMsg"></div>
+</div>
+
+<div id="thanksView" style="display:none;">
+  <div class="results-card" style="text-align:center; padding: 3rem 2rem;">
+    <div style="font-size:1.4rem; margin-bottom:1rem; font-family:'Roboto', sans-serif;">Bedankt voor uw beoordeling</div>
+    <div style="font-size:14px; color:#6b6b66; font-family:'Roboto', sans-serif; line-height:1.6;">Uw stem is opgeslagen.<br>De resultaten worden intern verwerkt.</div>
+  </div>
+</div>
+    <div class="results-sub" id="resultsSub"></div>
+    <div id="resultsBody"></div>
+    <button class="restart-btn" onclick="restart()">↺ Opnieuw beginnen</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SUPABASE_URL = 'https://mnbgpmnluejybxptsuvi.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1uYmdwbW5sdWVqeWJ4cHRzdXZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk3ODYwMDEsImV4cCI6MjA5NTM2MjAwMX0.G5l4EStxEb7AMARuaJIo_x3dz5_7sziv38RJurIClAo';
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_ANON);
+
+const names = [
+  { name: 'dis is art', desc: '"Dis" ipv "this" maakt het meteen memorabel' },
+  { name: 'diskunst', desc: 'Kunst op je dis, zit ook "disk" in' },
+  { name: 'verjaarbordje', desc: 'Simpel, "aardigheidje", duidelijk op de verjaardag geënt' },
+  { name: 'jaarbordje', desc: 'Iets korter, net andere betekenis' },
+  { name: 'jarige bordjes', desc: 'Iets korter, net andere betekenis' },
+  { name: 'art bijt je', desc: 'In plaats van "ontbijtje" — en kunst bijt je' },
+  { name: 'kunst bijtje', desc: 'Variant die nog Nederlandser is' },
+  { name: 'breekvast', desc: 'Breakfast heel letterlijk vertaald, mooie link naar NJO' },
+  { name: 'waardebord', desc: 'Geeft het bordje direct meer waarde' },
+  { name: '(verj)aardewerk', desc: 'Aardewerk voor je verjaardag' },
+  { name: 'artplate', desc: 'Kunstig bordje, merknaam-gevoel' },
+  { name: '(he)artplate', desc: 'Kunst met een heart / hart' },
+  { name: 'artbord', desc: 'Simpel maar doeltreffend' },
+  { name: 'bordehart', desc: 'Totaal nieuw begrip/term, nadruk op de warmte van de geste' },
+  { name: 'bordy', desc: 'Klein, toegankelijk, merk-waardig' },
+  { name: 'kuka', desc: 'Het unieke KU-nst KA-do' },
+  { name: 'platokado', desc: 'Je krijgt een plateau cadeau' },
+  { name: 'kadio', desc: '"Het unieke kunst cadeau van het NJO"' },
+  { name: 'goed bordje', desc: '"Het unieke kunst cadeau van het NJO"' },
+  { name: 'c', desc: 'De letter C, al ingeburgerd in alle communicatiemiddelen' },
+  { name: 'c-c', desc: 'Dubbele C, sterke merknaam-energie' },
+  { name: 'c-link', desc: 'Verbinding via C, domeinnaam .nl vrij' },
+  { name: 'communic', desc: 'Kort voor communicatie, nader onderzoek trademark nodig' },
+  { name: 'voco', desc: 'Latijn voor "roepen/aanspreken", .nl te koop' },
+  { name: 'signa', desc: 'Van "signaal/teken", .nl te koop' },
+];
+
+let current = 0;
+let currentVote = null;
+let saving = false;
+
+function render() {
+  const item = names[current];
+  const total = names.length;
+  document.getElementById('progressFill').style.width = `${((current + 1) / total) * 100}%`;
+  document.getElementById('counterText').textContent = `${current + 1} van ${total}`;
+  document.getElementById('nameMain').textContent = item.name;
+  document.getElementById('nameDesc').textContent = item.desc;
+  document.getElementById('savingMsg').textContent = '';
+
+  ['btnYes','btnNo','btnAbstain'].forEach(id => {
+    document.getElementById(id).className = 'vote-btn';
+  });
+  currentVote = null;
+
+  const isLast = current === total - 1;
+  document.getElementById('prevBtn').disabled = current === 0;
+  document.getElementById('nextBtn').textContent = isLast ? 'Resultaten bekijken →' : 'Volgende →';
+  document.getElementById('nextBtn').classList.toggle('primary', true);
+}
+
+function selectVote(choice) {
+  currentVote = choice;
+  document.getElementById('btnYes').className = 'vote-btn' + (choice === 'yes' ? ' sel-yes' : '');
+  document.getElementById('btnNo').className = 'vote-btn' + (choice === 'no' ? ' sel-no' : '');
+  document.getElementById('btnAbstain').className = 'vote-btn' + (choice === 'abstain' ? ' sel-abstain' : '');
+}
+
+async function go(dir) {
+  if (saving) return;
+
+  if (currentVote) {
+    saving = true;
+    document.getElementById('savingMsg').textContent = 'Stem opslaan…';
+    try {
+      const { error } = await db.from('votes').insert({
+        name: names[current].name,
+        choice: currentVote
+      });
+      if (error) throw error;
+      document.getElementById('savingMsg').textContent = '';
+    } catch (e) {
+      showToast('Verbindingsfout — stem niet opgeslagen');
+      document.getElementById('savingMsg').textContent = '';
+      saving = false;
+      return;
+    }
+    saving = false;
+  }
+
+  const next = current + dir;
+  if (next >= names.length) {
+    await showResults();
+    return;
+  }
+  if (next < 0) return;
+  current = next;
+  render();
+}
+
+async function showResults() {
+  document.getElementById('mainCard').classList.add('hidden');
+  document.getElementById('thanksView').style.display = 'block';
+}
+
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+render();
+</script>
+</body>
+</html>
